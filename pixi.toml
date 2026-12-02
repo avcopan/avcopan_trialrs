@@ -69,6 +69,8 @@ no-build = true
 rust = "*"
 # Standard library source, which rust-analyzer needs to resolve `std`
 rust-src = "*"
+# Rust language server, for the rust-analyzer-lsp Claude Code plugin
+rust-analyzer = "*"
 # Type stub generation
 maturin = ">=1.16"  # 1.16 adds `__all__` to the stub
 # Dependency management
@@ -101,6 +103,9 @@ CARGO_TARGET_DIR = "$PIXI_PROJECT_ROOT/target/dev"
 # instead of linking libpython (the Pixi Python ships without it), so that Cargo builds
 # of the Python bindings (`--workspace`, as rust-analyzer's Run buttons use) link
 PYO3_BUILD_EXTENSION_MODULE = "1"
+# Keep uv from syncing a .venv of its own (on `pixi run add`, for example): Pixi manages
+# the environments, and tools such as great-docs prefer a .venv when they find one
+UV_NO_SYNC = "1"
 
 [feature.dev.tasks]
 # Manage pyproject.toml with uv
@@ -120,6 +125,7 @@ fmt = "cargo fmt --all && ruff format ."
 lint = "cargo clippy --locked --workspace --all-targets -- -D warnings && ruff check . --fix"
 types = "ty check"
 test-rs = "cargo test --locked"  # the Rust library (the bindings are tested by pytest)
+test-one = { cmd = "cargo test --locked --tests {{ test }} -- --exact --nocapture", args = ["test"] }  # one Rust test by its full path, showing what it prints
 workflows = "actionlint"  # lint the GitHub Actions workflows
 # Run pre-commit hooks (see lefthook.yaml)
 pre-commit = "lefthook run pre-commit --all-files"
@@ -141,7 +147,7 @@ publish-crates = "cargo publish --locked"
 # Initiate release
 version = "tbump current-version"
 changelog = { cmd = "keepachangelog release {{ version }}", args=["version"] }
-release = "tbump"
+release = { cmd = "tbump", depends-on = ["test-lowest"] }  # the hook skips test-lowest
 # Update against template changes (see scripts/copier-update.sh)
 copier-update = "./scripts/copier-update.sh"
 # Toggle Git hooks on/off
